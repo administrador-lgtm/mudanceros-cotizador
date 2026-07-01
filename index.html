@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MudancerOS · Cotizador</title>
+<style>
+  :root{
+    --navy:#0F2A43; --navy2:#173A5A; --ink:#0b1a2b; --paper:#f5f7fa;
+    --line:#e2e8f0; --muted:#64748b; --brand:#2563eb; --brand-d:#1d4ed8;
+    --money:#059669; --money-bg:#ecfdf5; --amber:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; padding-bottom:180px;}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; padding:18px 16px 20px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; letter-spacing:-.02em}
+  .brand .dot{width:11px;height:11px;border-radius:50%;background:#38bdf8;box-shadow:0 0 0 4px rgba(56,189,248,.25)}
+  header p{opacity:.8; font-size:13px; margin-top:6px}
+  main{max-width:560px; margin:0 auto; padding:16px}
+  .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;
+    box-shadow:0 1px 2px rgba(15,42,67,.04)}
+  h2{font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:12px}
+  .room{border:1px solid var(--line); border-radius:12px; margin-bottom:10px; overflow:hidden}
+  .room-head{display:flex; justify-content:space-between; align-items:center; padding:13px 14px; cursor:pointer;
+    background:#fbfcfe; font-weight:700; font-size:15px}
+  .room-head .cnt{font-size:12px; font-weight:600; color:var(--brand); background:#eff6ff; padding:3px 9px; border-radius:20px}
+  .room-head .cnt.zero{color:var(--muted); background:#f1f5f9}
+  .items{display:none; padding:4px 14px 10px}
+  .items.open{display:block}
+  .room-head .chev{transition:transform .2s; color:var(--muted)}
+  .room-head.open .chev{transform:rotate(180deg)}
+  .item{display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-top:1px solid #f1f5f9}
+  .item:first-child{border-top:none}
+  .item .nm{font-size:14px}
+  .item .m3{font-size:11px; color:var(--muted); margin-top:1px}
+  .step{display:flex; align-items:center; gap:0}
+  .step button{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:18px;
+    color:var(--brand);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+  .step button:active{background:#eff6ff}
+  .step .q{width:34px;text-align:center;font-weight:700;font-size:15px}
+  .step .q.z{color:var(--line)}
+  .row{display:flex; gap:10px; margin-bottom:12px}
+  .row:last-child{margin-bottom:0}
+  .fld{flex:1}
+  label{display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px}
+  select,input[type=number]{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px;
+    font-size:15px; background:#fff; color:var(--ink); -webkit-appearance:none; appearance:none}
+  .seg{display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .seg button{flex:1; padding:11px; border:none; background:#fff; font-size:14px; font-weight:600; color:var(--muted); cursor:pointer}
+  .seg button.on{background:var(--brand); color:#fff}
+  .chk{display:flex; align-items:center; gap:11px; padding:11px 0; border-top:1px solid #f1f5f9; cursor:pointer}
+  .chk:first-child{border-top:none}
+  .chk input{width:20px;height:20px;accent-color:var(--brand)}
+  .chk .t{font-size:14px}
+  .chk .p{margin-left:auto; font-size:13px; color:var(--muted); font-weight:600}
+  .hidden{display:none}
+  /* result dock */
+  .dock{position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line);
+    box-shadow:0 -8px 24px rgba(15,42,67,.10); padding:14px 16px calc(14px + env(safe-area-inset-bottom)); z-index:20}
+  .dock-in{max-width:560px; margin:0 auto}
+  .dock .total{display:flex; justify-content:space-between; align-items:baseline}
+  .dock .total .lbl{font-size:13px; color:var(--muted)}
+  .dock .total .val{font-size:28px; font-weight:800; letter-spacing:-.02em}
+  .dock .vol{font-size:12px; color:var(--muted); margin-top:2px}
+  .earn{background:var(--money-bg); border:1px solid #a7f3d0; border-radius:12px; padding:12px 14px; margin-top:12px;
+    display:flex; justify-content:space-between; align-items:center}
+  .earn .k{font-size:12px; color:#047857; font-weight:700; text-transform:uppercase; letter-spacing:.04em}
+  .earn .v{font-size:24px; font-weight:800; color:var(--money)}
+  .earn .sub{font-size:11px; color:#059669; margin-top:2px}
+  .comm{font-size:12px; color:var(--muted); text-align:center; margin-top:9px; line-height:1.5}
+  .comm b{color:var(--ink)}
+  .toggle-brk{display:block; width:100%; text-align:center; font-size:12px; color:var(--brand); background:none;
+    border:none; margin-top:10px; cursor:pointer; font-weight:600}
+  .brk{display:none; margin-top:10px; border-top:1px dashed var(--line); padding-top:10px}
+  .brk.open{display:block}
+  .brk .l{display:flex; justify-content:space-between; font-size:13px; padding:4px 0; color:var(--muted)}
+  .brk .l b{color:var(--ink); font-weight:600}
+  .note{font-size:11px; color:var(--muted); text-align:center; margin-top:14px; line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>MudancerOS</div>
+  <p>Cotizador de mudanza · precio al instante</p>
+</header>
+
+<main>
+  <div class="card">
+    <h2>¿Qué vas a mover?</h2>
+    <div id="rooms"></div>
+  </div>
+
+  <div class="card">
+    <h2>Traslado</h2>
+    <div class="row">
+      <div class="fld">
+        <label>Tipo</label>
+        <div class="seg" id="tipo">
+          <button data-v="local" class="on">Local (misma ciudad)</button>
+          <button data-v="foranea">Foránea</button>
+        </div>
+      </div>
+    </div>
+    <div class="row hidden" id="kmRow">
+      <div class="fld">
+        <label>Distancia foránea (km)</label>
+        <input type="number" id="km" min="0" value="0" inputmode="numeric">
+      </div>
+    </div>
+    <div class="row">
+      <div class="fld">
+        <label>Piso en origen</label>
+        <input type="number" id="pisoO" min="0" value="0" inputmode="numeric">
+      </div>
+      <div class="fld">
+        <label>¿Elevador origen?</label>
+        <div class="seg" data-elv="elvO"><button data-v="1" class="on">Sí</button><button data-v="0">No</button></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="fld">
+        <label>Piso en destino</label>
+        <input type="number" id="pisoD" min="0" value="0" inputmode="numeric">
+      </div>
+      <div class="fld">
+        <label>¿Elevador destino?</label>
+        <div class="seg" data-elv="elvD"><button data-v="1" class="on">Sí</button><button data-v="0">No</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Servicios adicionales</h2>
+    <label class="chk"><input type="checkbox" id="empaque"><span class="t">Empaque y embalaje</span><span class="p">+$3,500</span></label>
+    <label class="chk"><input type="checkbox" id="desarmado"><span class="t">Desarmado y armado de muebles</span><span class="p">+$2,500</span></label>
+    <label class="chk"><input type="checkbox" id="temporada"><span class="t">Quincena o fin de semana</span><span class="p">+20%</span></label>
+  </div>
+
+  <p class="note">Tarifas de referencia de mercado (CDMX 2026), editables. El precio final lo ajusta el mudancero según su rango.</p>
+</main>
+
+<div class="dock">
+  <div class="dock-in">
+    <div class="total">
+      <div>
+        <div class="lbl">Precio del servicio</div>
+        <div class="vol" id="volTxt">0 artículos · 0.0 m³</div>
+        <div class="vol" id="truckTxt" style="color:var(--brand);font-weight:600"></div>
+      </div>
+      <div class="val" id="totalTxt">$0</div>
+    </div>
+    <div class="earn">
+      <div>
+        <div class="k">Tú recibes (80%)</div>
+        <div class="sub">directo del cliente al terminar</div>
+      </div>
+      <div class="v" id="earnTxt">$0</div>
+    </div>
+    <button class="toggle-brk" id="brkBtn">Ver desglose ▾</button>
+    <div class="brk" id="brk"></div>
+    <div class="comm">Comisión MudancerOS <b>20% (<span id="commTxt">$0</span>)</b> — el cliente la paga por adelantado en depósito. <b>Solo trabajas cuando ya comprometió su dinero.</b></div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   TARIFAS Y CATÁLOGO — EDITABLE
+   Fuentes (jun 2026): cronoshare.com.mx, movingmemx.com, mejoresmudanzas.com,
+   blog.mudango.com. Volúmenes = cubicaje estándar de muebles (dato físico).
+   Estos son ESTIMADOS de mercado — calibrar con mudanceros reales.
+   ========================================================================== */
+/* BRACKETS = modelo real de Mejores Mudanzas (extraído de su cotizador, jun 2026):
+   escalón de m³ -> camión recomendado -> rango de precio local. Editable/calibrable.
+   Agregadores de mercado corren un poco más alto en el rango medio. */
+const BRACKETS = [
+  {maxM3:6,   maxItems:5, truck:"Camioneta chica (1.5 ton)",   lo:500,   hi:2000},
+  {maxM3:16,  truck:"Camioneta chica (1.5 ton)",              lo:1500,  hi:4000},
+  {maxM3:25,  truck:"Camión mediano (3.5 ton)",               lo:4000,  hi:8000},
+  {maxM3:45,  truck:"Camión grande (3.5–5.5 ton)",            lo:7000,  hi:12000},
+  {maxM3:1e9, truck:"Camión extra grande (7+ ton)",           lo:12000, hi:30000}
+];
+const TARIFAS = {
+  precioKm: 25,         // $/km en foránea (Mudango ~$18, agregadores $30-50)
+  maniobraPiso: 400,    // $ por piso sin elevador (origen + destino)
+  empaque: 3500,        // agregadores: $2,500-7,000
+  desarmado: 2500,      // agregadores: $2,200-5,000
+  temporadaPct: 0.20,   // +20% quincena / fin de semana
+  comision: 0.20        // 20% MudancerOS
+};
+function getBracket(m3, items){
+  for(const b of BRACKETS){ if(m3 <= b.maxM3 && (b.maxItems===undefined || items <= b.maxItems || m3 > BRACKETS[0].maxM3)) return b; }
+  return BRACKETS[BRACKETS.length-1];
+}
+
+/* CATÁLOGO — m³ reales del cubicaje de Mudango (207 items, extraídos jun 2026),
+   mexicanizados. Los m³ son dato físico. El PRECIO ($) es fórmula propia (TARIFAS):
+   el de Mudango lo calcula su servidor, no es copiable. */
+const CATALOGO = [
+  ["Recámara", [
+    ["Cama King (c/colchón)",2.4],["Cama Queen / matrimonial (c/colchón)",2.0],
+    ["Cama individual grande (c/colchón)",1.5],["Cama individual (c/colchón)",1.0],
+    ["Litera / camarote (c/colchón)",1.5],["Cuna",0.5],
+    ["Colchón King / matrimonial",1.2],["Colchón individual",0.6],["Cabecera",0.15],
+    ["Buró",0.2],["Cómoda",0.8],["Tocador",1.0],["Clóset / ropero",1.4],["Zapatera",1.0]
+  ]],
+  ["Sala", [
+    ["Sofá 2 plazas",1.0],["Sofá 3 plazas",1.4],["Sofá 4 plazas",2.0],["Sofá en L",2.4],
+    ["Sillón individual",0.5],["Poltrona / butaca",0.4],["Puff",0.2],
+    ["Sofá cama individual",1.0],["Sofá cama matrimonial",2.0],
+    ["Mesa de centro",0.3],["Mesa lateral",0.3],
+    ["Mueble de TV chico",0.3],["Mueble de TV mediano",0.6],["Mueble de TV grande",1.2],
+    ["Librero",1.0],["Vitrina / trinchador",1.2]
+  ]],
+  ["Comedor", [
+    ["Mesa comedor 4 personas",0.7],["Mesa comedor 6 personas",1.1],
+    ["Mesa comedor 8 personas",1.5],["Mesa comedor 10 personas",1.9],
+    ["Silla de comedor",0.25],["Banca de comedor",0.5]
+  ]],
+  ["Cocina", [
+    ["Refrigerador 1 puerta",1.0],["Refrigerador dúplex",1.8],["Congelador",1.6],
+    ["Frigobar",0.4],["Estufa",0.6],["Horno eléctrico",0.1],["Microondas",0.2],
+    ["Lavadora",0.8],["Secadora",0.8],["Lavavajillas",0.8],
+    ["Mesa de cocina",0.3],["Banco de cocina",0.1],["Artefactos pequeños",0.1]
+  ]],
+  ["Electrónica", [
+    ["TV chica",0.1],["TV mediana",0.15],["TV grande",0.2],["TV gigante",0.3],
+    ["Computadora de escritorio",0.4],["Impresora chica",0.1],["Impresora mediana",0.2],
+    ["Equipo de música",0.5],["Aspiradora",0.2],["Aire acondicionado portátil",0.4],["Ventilador",0.1]
+  ]],
+  ["Oficina / Estudio", [
+    ["Escritorio mediano",0.7],["Escritorio grande",1.2],["Silla de oficina",0.3],
+    ["Archivero chico",0.12],["Archivero mediano",0.17],["Archivero grande",0.22],
+    ["Pizarrón",0.1],["Caja fuerte de clóset",0.1],["Caja fuerte vertical",0.3]
+  ]],
+  ["Otros", [
+    ["Tapete chico",0.1],["Tapete grande",0.3],["Espejo",0.1],
+    ["Cuadro chico",0.05],["Cuadro grande",0.2],["Baúl",0.5],["Perchero",1.0],
+    ["Lámpara de pie",0.1],["Lámpara colgante",0.3],
+    ["Bicicleta",0.6],["Caminadora / elíptica",0.8],["Banco de pesas",0.4],["Jaula de pesas",1.2],
+    ["Maceta / planta chica",0.3],["Maceta / planta grande",0.7],["Asador / parrilla",0.7],
+    ["Casa de perro chica",0.2],["Casa de perro grande",0.6],["Árbol de navidad",0.75],
+    ["Piano vertical",1.8],["Piano de cola",3.0],["Guitarra / instrumento",0.15]
+  ]],
+  ["Cajas y maletas", [
+    ["Caja de cocina",0.07],["Caja de ropa",0.15],["Caja de adornos",0.1],
+    ["Contenedor plástico 50 L",0.15],["Contenedor plástico 100 L",0.2],
+    ["Maleta chica",0.1],["Maleta grande",0.2],["Caja de herramientas",0.1]
+  ]]
+];
+
+// estado de cantidades
+const qty = {};
+const fmt = n => "$" + Math.round(n).toLocaleString("es-MX");
+
+// render rooms
+const roomsEl = document.getElementById("rooms");
+CATALOGO.forEach((room, ri) => {
+  const [name, items] = room;
+  const wrap = document.createElement("div"); wrap.className = "room";
+  const head = document.createElement("div"); head.className = "room-head";
+  head.innerHTML = `<span>${name}</span><span style="display:flex;gap:8px;align-items:center">
+    <span class="cnt zero" id="cnt-${ri}">0</span><span class="chev">▾</span></span>`;
+  const body = document.createElement("div"); body.className = "items";
+  items.forEach((it, ii) => {
+    const [nm, m3] = it; const key = ri+"-"+ii; qty[key] = 0;
+    const row = document.createElement("div"); row.className = "item";
+    row.innerHTML = `<div><div class="nm">${nm}</div><div class="m3">${m3} m³</div></div>
+      <div class="step">
+        <button data-a="-" data-k="${key}">−</button>
+        <span class="q z" id="q-${key}">0</span>
+        <button data-a="+" data-k="${key}">+</button>
+      </div>`;
+    body.appendChild(row);
+  });
+  head.addEventListener("click", () => { head.classList.toggle("open"); body.classList.toggle("open"); });
+  wrap.appendChild(head); wrap.appendChild(body); roomsEl.appendChild(wrap);
+});
+
+// steppers
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if(!b) return;
+  const k = b.dataset.k; qty[k] = Math.max(0, qty[k] + (b.dataset.a === "+" ? 1 : -1));
+  const q = document.getElementById("q-"+k); q.textContent = qty[k]; q.classList.toggle("z", qty[k]===0);
+  // room count
+  const ri = k.split("-")[0];
+  let c = 0; Object.keys(qty).forEach(kk => { if(kk.split("-")[0]===ri) c += qty[kk]; });
+  const cnt = document.getElementById("cnt-"+ri); cnt.textContent = c; cnt.classList.toggle("zero", c===0);
+  calc();
+});
+
+// segmented controls
+let tipo = "local", elvO = 1, elvD = 1;
+document.getElementById("tipo").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  [...e.currentTarget.children].forEach(x => x.classList.remove("on")); b.classList.add("on");
+  tipo = b.dataset.v; document.getElementById("kmRow").classList.toggle("hidden", tipo!=="foranea"); calc();
+});
+document.querySelectorAll("[data-elv]").forEach(seg => {
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    [...seg.children].forEach(x => x.classList.remove("on")); b.classList.add("on");
+    const v = +b.dataset.v; if(seg.dataset.elv==="elvO") elvO=v; else elvD=v; calc();
+  });
+});
+["km","pisoO","pisoD","empaque","desarmado","temporada"].forEach(id =>
+  document.getElementById(id).addEventListener("input", calc));
+
+// breakdown toggle
+document.getElementById("brkBtn").addEventListener("click", () => {
+  const el = document.getElementById("brk"); el.classList.toggle("open");
+  document.getElementById("brkBtn").textContent = el.classList.contains("open") ? "Ocultar desglose ▴" : "Ver desglose ▾";
+});
+
+function calc(){
+  let m3 = 0, nItems = 0;
+  CATALOGO.forEach((room, ri) => room[1].forEach((it, ii) => {
+    const n = qty[ri+"-"+ii]; if(n){ m3 += it[1]*n; nItems += n; }
+  }));
+  const br = getBracket(m3, nItems);
+  const baseLo = nItems? br.lo:0, baseHi = nItems? br.hi:0;
+  const km = tipo==="foranea" ? (+document.getElementById("km").value||0) : 0;
+  const distancia = tipo==="foranea" ? km*TARIFAS.precioKm : 0;
+  const pisosSinElv = (elvO?0:(+document.getElementById("pisoO").value||0)) + (elvD?0:(+document.getElementById("pisoD").value||0));
+  const maniobras = pisosSinElv * TARIFAS.maniobraPiso;
+  const empaque = document.getElementById("empaque").checked ? TARIFAS.empaque : 0;
+  const desarmado = document.getElementById("desarmado").checked ? TARIFAS.desarmado : 0;
+  const add = distancia + maniobras + empaque + desarmado;
+  const tPct = document.getElementById("temporada").checked ? TARIFAS.temporadaPct : 0;
+  const totalLo = (baseLo+ (nItems?add:0))*(1+tPct), totalHi = (baseHi+ (nItems?add:0))*(1+tPct);
+  const c = TARIFAS.comision;
+  const rango = (a,b) => nItems ? `${fmt(a)} – ${fmt(b)}` : "$0";
+
+  document.getElementById("volTxt").textContent = `${nItems} artículo${nItems!==1?"s":""} · ${m3.toFixed(1)} m³`;
+  document.getElementById("truckTxt").textContent = nItems ? "🚚 " + br.truck : "";
+  document.getElementById("totalTxt").textContent = rango(totalLo, totalHi);
+  document.getElementById("totalTxt").style.fontSize = nItems ? "22px" : "28px";
+  document.getElementById("earnTxt").textContent = rango(totalLo*(1-c), totalHi*(1-c));
+  document.getElementById("earnTxt").style.fontSize = "18px";
+  document.getElementById("commTxt").textContent = rango(totalLo*c, totalHi*c);
+
+  const bk = document.getElementById("brk"); const L = (k,v)=>`<div class="l"><span>${k}</span><b>${v}</b></div>`;
+  let h = L(`Base · ${br.truck} (${m3.toFixed(1)} m³)`, rango(baseLo,baseHi));
+  if(distancia) h += L(`Distancia foránea (${km} km)`, fmt(distancia));
+  if(maniobras) h += L(`Maniobras (${pisosSinElv} piso${pisosSinElv!==1?"s":""} sin elevador)`, fmt(maniobras));
+  if(empaque) h += L("Empaque y embalaje", fmt(empaque));
+  if(desarmado) h += L("Desarmado / armado", fmt(desarmado));
+  if(tPct) h += L("Temporada alta (+20%)", "×1.20");
+  bk.innerHTML = h;
+}
+calc();
+</script>
+</body>
+</html>
